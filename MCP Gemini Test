@@ -1,0 +1,102 @@
+import json
+import os
+import asyncio
+import logging
+import urllib.parse
+
+import requests
+from mcp.server.fastmcp import FastMCP
+
+# Configuração básica de logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+class ContentfulMCPServer:
+    def __init__(self):
+        self.mcp = FastMCP("Contentful MCP Server")
+        self.contentful_token = None
+        self.space_id = None
+        self.base_url = "https://api.contentful.com"
+
+        # Setup MCP tools, MCP resources and MCP prompt.
+        self.setup_tools()
+        self.setup_resources()
+        self.setup_prompt()
+
+    def setup_tools(self):
+        @self.mcp.tool()
+        async def get_contentful_entry(entry_id: str) -> str:
+            """
+            This tool retrieves a specific entry from Contentful.
+
+            Args:
+                entry_id: The ID of the Contentful entry to fetch
+            """
+            try:
+                url = f"{self.base_url}/spaces/{self.space_id}/entries/{entry_id}"
+                headers = {
+                    "Authorization": f"Bearer {self.contentful_token}",
+                    "Content-Type": "application/json"
+                }
+
+                response = requests.get(url, headers=headers)
+                response.raise_for_status()
+                # Retorna a resposta em formato JSON como string
+                return json.dumps(response.json(), indent=2)
+            except requests.exceptions.RequestException as e:
+                return f"Error fetching entry: {str(e)}"
+
+        @self.mcp.tool()
+        async def list_contentful_entries() -> str:
+            """
+            This tool lists all entries in the Contentful space.
+            """
+            try:
+                url = f"{self.base_url}/spaces/{self.space_id}/entries"
+                headers = {
+                    "Authorization": f"Bearer {self.contentful_token}",
+                    "Content-Type": "application/json"
+                }
+
+                response = requests.get(url, headers=headers)
+                response.raise_for_status()
+                # Retorna a resposta em formato JSON como string
+                return json.dumps(response.json(), indent=2)
+            except requests.exceptions.RequestException as e:
+                return f"Error listing entries: {str(e)}"
+
+    def setup_resources(self):
+        # Ocultado no vídeo, provavelmente vazio ou reservado para futuras aulas
+        pass
+
+    def setup_prompt(self):
+        # Ocultado no vídeo, provavelmente vazio ou reservado para futuras aulas
+        pass
+
+    async def run(self):
+        # Get credentials from environment variables
+        token = os.getenv("CONTENTFUL_CMA_TOKEN")
+        space_id = os.getenv("CONTENTFUL_SPACE_ID")
+
+        if token and space_id:
+            self.contentful_token = token
+            self.space_id = space_id
+        else:
+            logger.warning("Contentful credentials not found in environment variables")
+            return "Set CONTENTFUL_CMA_TOKEN and CONTENTFUL_SPACE_ID environment variables"
+
+        # Run the server
+        # Nota: FastMCP geralmente usa `await self.mcp.run()` ou abstrai o loop.
+        await self.mcp.run(transport='stdio')
+
+def main():
+    server = ContentfulMCPServer()
+    try:
+        asyncio.run(server.run())
+    except KeyboardInterrupt:
+        logger.info("Server stopped by user")
+    except Exception as e:
+        logger.error(f"An error occurred: {str(e)}")
+
+if __name__ == "__main__":
+    main()
